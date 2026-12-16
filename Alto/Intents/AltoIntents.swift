@@ -1,5 +1,6 @@
 import AppIntents
 import SwiftUI
+import UIKit
 
 /// Pont entre Siri / le bouton Action et l'app.
 @MainActor
@@ -34,8 +35,13 @@ struct AskAltoIntent: AppIntent {
     var question: String
 
     func perform() async throws -> some IntentResult & ProvidesDialog & ReturnsValue<String> {
+        let locked = await MainActor.run { !UIApplication.shared.isProtectedDataAvailable }
+        if locked && !AppSettings.shared.lockedSiri {
+            let msg = "Déverrouille ton iPhone pour parler à Alto."
+            return .result(value: msg, dialog: IntentDialog(stringLiteral: msg))
+        }
         let answer: String
-        do { answer = try await AltoQuick.answer(question) }
+        do { answer = try await AltoQuick.answer(question, locked: locked) }
         catch { answer = "Petite panne. \(error.localizedDescription)" }
         return .result(value: answer, dialog: IntentDialog(stringLiteral: answer))
     }

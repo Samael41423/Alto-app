@@ -2,11 +2,15 @@ import Foundation
 
 /// Réponse en une fois, sans ouvrir l'app (pour Siri, téléphone verrouillé dans la poche).
 enum AltoQuick {
-    static func answer(_ question: String) async throws -> String {
+    static func answer(_ question: String, locked: Bool) async throws -> String {
         let s = AppSettings.shared
         let client = ClaudeClient()
         let model = s.altoModel.rawValue
-        let tools = AltoRegistry.tools.map(\.definition) + (s.webSearch ? AltoRegistry.serverTools(s) : [])
+        let question = String(question.prefix(2000))
+        // iPhone verrouillé : aucun outil qui touche à tes données personnelles.
+        let allowed = AltoRegistry.tools.filter { !(locked && $0.personal) }
+        let allowedNames = Set(allowed.map(\.name))
+        let tools = allowed.map(\.definition) + (s.webSearch ? AltoRegistry.serverTools(s) : [])
         var messages: [ClaudeClient.JSON] = [["role": "user", "content": question]]
         for _ in 0..<6 {
             let resp = try await client.send(model: model, system: AltoPrompt.system(s), messages: messages,
@@ -21,6 +25,11 @@ enum AltoQuick {
                 var results: [ClaudeClient.JSON] = []
                 for block in content where block["type"] as? String == "tool_use" {
                     let id = block["id"] as? String ?? ""
+                    guard allowedNames.contains(block["name"] as? String ?? "") else {
+                        results.append(["type": "tool_result", "tool_use_id": id,
+                                        "content": "Action indisponible : l'iPhone est verrouillé.", "is_error": true])
+                        continue
+                    }
                     do {
                         let out = try await AltoRegistry.run(block["name"] as? String ?? "",
                                                              block["input"] as? [String: Any] ?? [:])

@@ -7,8 +7,9 @@ struct SettingsView: View {
     @ObservedObject private var s = AppSettings.shared
     @ObservedObject private var usage = UsageMeter.shared
     @State private var voices: [AVSpeechSynthesisVoice] = []
-    @State private var key = Keychain.get("anthropic_api_key") ?? ""
-    @State private var keySaved = Keychain.get("anthropic_api_key") != nil
+    @State private var key = ""   // la clé enregistrée n'est jamais réaffichée ni rechargée à l'écran
+    @State private var keySaved = Keychain.has(Keychain.apiKeyName)
+    @State private var confirmDeleteKey = false
     @State private var keyTest: String?
     @State private var testing = false
     @State private var confirmReset = false
@@ -147,6 +148,7 @@ struct SettingsView: View {
                     .overlay(Rectangle().stroke(Theme.ink, lineWidth: 1))
                 }
                 ToggleRow(title: "M'avertir au plafond", isOn: $s.budgetAlert)
+                ToggleRow(title: "Bloquer au plafond", hint: "Plus aucun appel à l'IA une fois le plafond atteint. Protège ta carte si quelqu'un utilise ton iPhone.", isOn: $s.budgetHardStop)
 
                 Text("Estimation calculée sur l'iPhone à partir de l'usage renvoyé par Claude à chaque réponse. Le montant exact est sur console.anthropic.com.")
                     .font(Theme.font(12)).foregroundStyle(Theme.g4)
@@ -293,24 +295,45 @@ struct SettingsView: View {
     private var cle: some View {
         NumberedSection(number: 8, title: "Clé API Claude") {
             SettingRow(title: keySaved ? "Clé enregistrée" : "Aucune clé",
-                       hint: "Rangée dans le trousseau sécurisé de l'iPhone. Elle n'est envoyée qu'à Anthropic.") {
+                       hint: "Rangée dans le trousseau chiffré de cet iPhone : jamais sauvegardée, jamais synchronisée, jamais réaffichée. Elle n'est envoyée qu'à Anthropic, en HTTPS.") {
                 VStack(alignment: .leading, spacing: 12) {
-                    SecureField("sk-ant-…", text: $key)
+                    SecureField(keySaved ? "Coller une nouvelle clé pour remplacer" : "sk-ant-…", text: $key)
                         .font(Theme.font(16))
                         .textInputAutocapitalization(.never)
                         .autocorrectionDisabled()
+                        .textContentType(.password)
+                        .privacySensitive()
                         .padding(.vertical, 6)
                         .overlay(alignment: .bottom) { Rectangle().fill(Theme.ink).frame(height: 1) }
                     HStack(spacing: 10) {
                         Button("Enregistrer") {
-                            Keychain.set(key.trimmingCharacters(in: .whitespacesAndNewlines), for: "anthropic_api_key")
-                            keySaved = !key.isEmpty
-                            keyTest = nil
+                            let k = key.trimmingCharacters(in: .whitespacesAndNewlines)
+                            key = ""  // on vide le champ tout de suite
+                            guard k.hasPrefix("sk-ant-"), k.count > 30, !k.contains(" ") else {
+                                withAnimation(Theme.ez) { keyTest = "Ça ne ressemble pas à une clé Claude (sk-ant-…)." }
+                                return
+                            }
+                            let ok = Keychain.set(k, for: Keychain.apiKeyName)
+                            keySaved = Keychain.has(Keychain.apiKeyName)
+                            withAnimation(Theme.ez) { keyTest = ok ? "Clé enregistrée dans le trousseau." : "Impossible d'enregistrer la clé." }
                         }
                         .buttonStyle(SwissButtonStyle())
+                        .disabled(key.isEmpty)
                         Button(testing ? "Test…" : "Tester") { Task { await testKey() } }
                             .buttonStyle(SwissButtonStyle(ghost: true))
                             .disabled(testing)
+                    }
+                    if keySaved {
+                        Button("Supprimer la clé de cet iPhone") { confirmDeleteKey = true }
+                            .font(Theme.font(13, .medium)).foregroundStyle(Theme.g3)
+                            .confirmationDialog("Supprimer la clé API ?", isPresented: $confirmDeleteKey,
+                                                titleVisibility: .visible) {
+                                Button("Supprimer", role: .destructive) {
+                                    Keychain.delete(Keychain.apiKeyName)
+                                    keySaved = false
+                                    keyTest = "Clé supprimée."
+                                }
+                            }
                     }
                     if let keyTest {
                         Text(keyTest).font(Theme.font(13, .medium)).foregroundStyle(Theme.ink)
@@ -351,6 +374,9 @@ struct SettingsView: View {
             }
             .font(Theme.font(15)).foregroundStyle(Theme.ink)
             .padding(.vertical, 16)
+            ToggleRow(title: "Siri avec l'iPhone verrouillé",
+                      hint: "Verrouillé, Alto ne répond qu'aux questions générales : rien de personnel (agenda, mails…) tant que l'iPhone n'est pas déverrouillé.",
+                      isOn: $s.lockedSiri)
         }
     }
 

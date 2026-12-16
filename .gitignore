@@ -2,3 +2,14 @@
 build/
 DerivedData/
 .DS_Store
+# Secrets : ne jamais committer
+.env
+.env.*
+*.p8
+*.p12
+*.cer
+*.mobileprovision
+*.keystore
+*.pem
+*.key
+secrets/

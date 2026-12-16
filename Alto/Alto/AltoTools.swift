@@ -8,6 +8,8 @@ struct AltoTool {
     let description: String
     let schema: [String: Any]
     let run: ([String: Any]) async throws -> String
+    /// true = touche à tes données (agenda, mails, devoirs…) : jamais utilisable iPhone verrouillé.
+    var personal: Bool = false
 
     var definition: [String: Any] {
         ["name": name, "description": description, "input_schema": schema]

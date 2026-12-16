@@ -110,6 +110,10 @@ final class AppSettings: ObservableObject {
     // Dépense
     @Published var budgetUSD: Double { didSet { d.set(budgetUSD, forKey: "s.budget") } }
     @Published var budgetAlert: Bool { didSet { d.set(budgetAlert, forKey: "s.budgetAlert") } }
+    /// Bloque tout appel à l'IA une fois le plafond du mois atteint (protège ta carte si l'iPhone est volé).
+    @Published var budgetHardStop: Bool { didSet { d.set(budgetHardStop, forKey: "s.budgetHardStop") } }
+    /// « Dis Siri, demande à Alto » quand l'iPhone est verrouillé (questions générales seulement).
+    @Published var lockedSiri: Bool { didSet { d.set(lockedSiri, forKey: "s.lockedSiri") } }
 
     // Menu et apparence
     @Published var hiddenModules: Set<String> { didSet { d.set(Array(hiddenModules), forKey: "s.hiddenModules") } }
@@ -134,6 +138,8 @@ final class AppSettings: ObservableObject {
         webSearch = d.object(forKey: "s.webSearch") as? Bool ?? true
         budgetUSD = d.object(forKey: "s.budget") as? Double ?? 5
         budgetAlert = d.object(forKey: "s.budgetAlert") as? Bool ?? true
+        budgetHardStop = d.object(forKey: "s.budgetHardStop") as? Bool ?? true
+        lockedSiri = d.object(forKey: "s.lockedSiri") as? Bool ?? true
         hiddenModules = Set(d.stringArray(forKey: "s.hiddenModules") ?? [])
         appearance = Appearance(rawValue: d.string(forKey: "s.appearance") ?? "") ?? .auto
     }

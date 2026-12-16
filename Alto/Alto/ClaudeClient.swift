@@ -7,10 +7,11 @@ struct ClaudeClient {
     typealias JSON = [String: Any]
 
     enum Failure: LocalizedError {
-        case noKey, http(Int, String), badResponse
+        case noKey, budget, http(Int, String), badResponse
         var errorDescription: String? {
             switch self {
             case .noKey: return "Ajoute ta clé API dans les réglages."
+            case .budget: return "Plafond du mois atteint. Tu peux le relever dans les réglages."
             case .http(401, _): return "La clé API est refusée. Vérifie-la dans les réglages."
             case .http(429, _): return "Trop de demandes d'un coup, réessaie dans un instant."
             case .http(529, _): return "Les serveurs de Claude sont surchargés, réessaie dans un instant."
@@ -20,11 +21,30 @@ struct ClaudeClient {
         }
     }
 
-    var apiKey: String? { Keychain.get("anthropic_api_key") }
+    var apiKey: String? { Keychain.get(Keychain.apiKeyName) }
+
+    /// Session réseau sans aucune trace sur le disque : ni cache, ni cookies, ni identifiants.
+    /// Les questions et réponses ne restent jamais dans les fichiers de l'iPhone.
+    static let session: URLSession = {
+        let c = URLSessionConfiguration.ephemeral
+        c.urlCache = nil
+        c.requestCachePolicy = .reloadIgnoringLocalAndRemoteCacheData
+        c.httpCookieStorage = nil
+        c.httpShouldSetCookies = false
+        c.urlCredentialStorage = nil
+        c.tlsMinimumSupportedProtocolVersion = .TLSv12
+        c.waitsForConnectivity = false
+        return URLSession(configuration: c)
+    }()
+
+    /// Seul serveur autorisé : celui d'Anthropic, en HTTPS.
+    private static let endpoint = URL(string: "https://api.anthropic.com/v1/messages")!
 
     private func request(_ body: JSON) throws -> URLRequest {
         guard let key = apiKey, !key.isEmpty else { throw Failure.noKey }
-        var req = URLRequest(url: URL(string: "https://api.anthropic.com/v1/messages")!)
+        let s = AppSettings.shared
+        if s.budgetHardStop, UsageMeter.shared.current.total >= s.budgetUSD { throw Failure.budget }
+        var req = URLRequest(url: Self.endpoint)
         req.httpMethod = "POST"
         req.timeoutInterval = 120
         req.setValue("application/json", forHTTPHeaderField: "content-type")
@@ -54,7 +74,7 @@ struct ClaudeClient {
               effort: String = "low", maxTokens: Int = 2048) async throws -> JSON {
         let req = try request(body(model: model, system: system, messages: messages, tools: tools,
                                    effort: effort, maxTokens: maxTokens, stream: false))
-        let (data, resp) = try await URLSession.shared.data(for: req)
+        let (data, resp) = try await Self.session.data(for: req)
         let code = (resp as? HTTPURLResponse)?.statusCode ?? 0
         guard let json = try JSONSerialization.jsonObject(with: data) as? JSON else { throw Failure.badResponse }
         guard code == 200 else {
@@ -70,7 +90,7 @@ struct ClaudeClient {
                 onText: @escaping (String) -> Void) async throws -> JSON {
         let req = try request(body(model: model, system: system, messages: messages, tools: tools,
                                    effort: effort, maxTokens: maxTokens, stream: true))
-        let (bytes, resp) = try await URLSession.shared.bytes(for: req)
+        let (bytes, resp) = try await Self.session.bytes(for: req)
         let code = (resp as? HTTPURLResponse)?.statusCode ?? 0
         guard code == 200 else {
             var data = Data()
