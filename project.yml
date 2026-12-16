@@ -1,0 +1,40 @@
+# Projet Xcode généré par XcodeGen (pas besoin de Mac : Codemagic le génère avant de compiler).
+name: Alto
+options:
+  bundleIdPrefix: ch.monappdereve
+  deploymentTarget:
+    iOS: "26.0"
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    MARKETING_VERSION: "0.1.0"
+    CURRENT_PROJECT_VERSION: "1"
+    VERSIONING_SYSTEM: apple-generic
+    TARGETED_DEVICE_FAMILY: "1"
+targets:
+  Alto:
+    type: application
+    platform: iOS
+    sources:
+      - path: Alto
+    info:
+      path: Alto/Info.plist
+      properties:
+        UIBackgroundModes: [audio]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: ch.monappdereve.alto
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_KEY_CFBundleDisplayName: Alto
+        INFOPLIST_KEY_UILaunchScreen_Generation: YES
+        INFOPLIST_KEY_UISupportedInterfaceOrientations: UIInterfaceOrientationPortrait
+        INFOPLIST_KEY_UIUserInterfaceStyle: Automatic
+        INFOPLIST_KEY_NSMicrophoneUsageDescription: "Alto écoute ta voix quand tu lui parles."
+        INFOPLIST_KEY_NSSpeechRecognitionUsageDescription: "Alto transforme ta voix en texte pour te comprendre."
+        INFOPLIST_KEY_ITSAppUsesNonExemptEncryption: NO
+schemes:
+  Alto:
+    build:
+      targets:
+        Alto: all

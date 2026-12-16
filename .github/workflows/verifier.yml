@@ -1,0 +1,29 @@
+# Vérifie que l'app compile (simulateur, sans signature ni compte Apple).
+name: Vérifier que ça compile
+on:
+  push:
+  workflow_dispatch:
+concurrency:
+  group: verifier-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  build:
+    runs-on: macos-15-intel
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - name: Choisir le Xcode le plus récent
+        run: |
+          XC=$(ls -d /Applications/Xcode_*.app | sort -V | tail -1)
+          echo "Xcode : $XC"
+          sudo xcode-select -s "$XC"
+          xcodebuild -version
+      - name: Générer le projet Xcode
+        run: brew install xcodegen && xcodegen generate
+      - name: Compiler
+        run: |
+          set -o pipefail
+          xcodebuild -project Alto.xcodeproj -scheme Alto \
+            -destination 'generic/platform=iOS Simulator' \
+            CODE_SIGNING_ALLOWED=NO build 2>&1 | tee build.log | grep -E "error:|warning: .*(isolated|Sendable)|BUILD" || true
+          grep -q "BUILD SUCCEEDED" build.log

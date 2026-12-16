@@ -1,0 +1,68 @@
+# Captures d'écran de l'app dans le simulateur iPhone (lancement manuel ou quand ce fichier change).
+name: Captures d'écran
+on:
+  workflow_dispatch:
+  push:
+    paths: [".github/workflows/captures.yml", "Alto/**"]
+concurrency:
+  group: captures-${{ github.ref }}
+  cancel-in-progress: false
+permissions:
+  contents: write
+jobs:
+  captures:
+    runs-on: macos-15-intel
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - name: Xcode le plus récent
+        run: sudo xcode-select -s "$(ls -d /Applications/Xcode_*.app | sort -V | tail -1)"
+      - name: Générer et compiler pour le simulateur
+        run: |
+          brew install xcodegen && xcodegen generate
+          set -o pipefail
+          xcodebuild -project Alto.xcodeproj -scheme Alto -sdk iphonesimulator \
+            -destination 'generic/platform=iOS Simulator' -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO build 2>&1 | tail -5
+      - name: Démarrer un iPhone
+        run: |
+          DEV=$(xcrun simctl list devices available | grep -E "iPhone 1[6-9] Pro \(" | grep -v Max | tail -1 | sed -E 's/.*\(([0-9A-F-]{36})\).*/\1/')
+          [ -z "$DEV" ] && DEV=$(xcrun simctl list devices available | grep -E "iPhone" | tail -1 | sed -E 's/.*\(([0-9A-F-]{36})\).*/\1/')
+          echo "DEV=$DEV" >> $GITHUB_ENV
+          xcrun simctl boot "$DEV"
+          xcrun simctl bootstatus "$DEV" -b
+          xcrun simctl status_bar "$DEV" override --time "08:42" --batteryState charged --batteryLevel 100 --cellularBars 4 --wifiBars 3
+          xcrun simctl install "$DEV" build/Build/Products/Debug-iphonesimulator/Alto.app
+      - name: Captures
+        run: |
+          mkdir -p captures
+          shot() { # nom, écran, apparence
+            xcrun simctl ui "$DEV" appearance "$3"
+            xcrun simctl terminate "$DEV" ch.monappdereve.alto || true
+            xcrun simctl launch "$DEV" ch.monappdereve.alto -demo "$2"
+            sleep 20
+            xcrun simctl io "$DEV" screenshot "captures/$1.png"
+          }
+          shot 01-menu menu light
+          shot 02-alto-ecoute ecoute light
+          shot 03-alto-reponse alto light
+          shot 04-reglages reglages light
+          shot 05-menu-sombre menu dark
+          shot 06-reglages-sombre reglages dark
+          xcrun simctl spawn "$DEV" log show --last 10m --style compact --predicate 'process == "Alto" AND (messageType == error OR messageType == fault)' > captures/journal.txt 2>&1 || true
+          ls ~/Library/Logs/DiagnosticReports/ >> captures/journal.txt 2>&1 || true
+          for f in ~/Library/Logs/DiagnosticReports/Alto*; do [ -f "$f" ] && head -120 "$f" >> captures/journal.txt || true; done; true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: captures
+          path: captures/
+      - name: Publier les captures sur la branche « captures »
+        if: always()
+        run: |
+          cd captures
+          git init -q -b captures
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          git add -A && git commit -qm "Captures ${GITHUB_SHA::7}"
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" captures
