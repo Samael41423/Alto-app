@@ -1,0 +1,15 @@
+getpwuid_r did not find a match for uid 501
+Timestamp               Ty Process[PID:TID]
+2026-12-16 08:44:46.476 E  Alto[20650:e4b9] [com.apple.app_launch_measurement:General] Failed to send CA Event for app launch measurements for ca_event_type: 0 event_name: com.apple.app_launch_measurement.FirstFramePresentationMetric
+2026-12-16 08:44:46.706 E  Alto[20650:ddda] (libCoreFSCache.dylib) fopen failed for data file: errno = 2 (No such file or directory)
+2026-12-16 08:44:46.707 E  Alto[20650:ddda] (libCoreFSCache.dylib) Errors found! Invalidating cache...
+2026-12-16 08:44:47.259 E  Alto[20650:ddda] (libCoreFSCache.dylib) fopen failed for data file: errno = 2 (No such file or directory)
+2026-12-16 08:44:47.259 E  Alto[20650:ddda] (libCoreFSCache.dylib) Errors found! Invalidating cache...
+2026-12-16 08:44:47.297 F  Alto[20650:ddda] [com.apple.renderbox:error] building pipeline stroke_lines-oia6pa8feba4 took 0.591365 seconds
+2026-12-16 08:44:47.627 E  Alto[20650:e4b9] [com.apple.app_launch_measurement:General] Failed to send CA Event for app launch measurements for ca_event_type: 1 event_name: com.apple.app_launch_measurement.ExtendedLaunchMetrics
+2026-12-16 08:45:16.971 E  Alto[22038:ed03] [com.apple.app_launch_measurement:General] Failed to send CA Event for app launch measurements for ca_event_type: 0 event_name: com.apple.app_launch_measurement.FirstFramePresentationMetric
+2026-12-16 08:45:17.782 E  Alto[22038:ed00] [com.apple.app_launch_measurement:General] Failed to send CA Event for app launch measurements for ca_event_type: 1 event_name: com.apple.app_launch_measurement.ExtendedLaunchMetrics
+2026-12-16 08:47:18.392 E  Alto[26486:11730] [com.apple.Accessibility:VoiceDBClient] Error fetching voices: Swift.DecodingError.dataCorrupted(Swift.DecodingError.Context(codingPath: [], debugDescription: "Invalid container metadata for _UnkeyedDecodingContainer, found keyedGraphEncodingNodeID", underlyingError: nil)). Using fallback voices.
+2026-12-16 08:47:18.511 E  Alto[26486:1172c] [com.apple.Accessibility:VoiceDBClient] Error fetching voices: Swift.DecodingError.dataCorrupted(Swift.DecodingError.Context(codingPath: [], debugDescription: "Invalid container metadata for _UnkeyedDecodingContainer, found keyedGraphEncodingNodeID", underlyingError: nil)). Using fallback voices.
+2026-12-16 08:47:18.520 E  Alto[26486:1172c] [com.apple.Accessibility:VoiceDBClient] Error fetching locales: Swift.DecodingError.keyNotFound(_ContainerCodingKey(stringValue: "codingKey: CodingKeys(stringValue: "primary", intValue: nil)", intValue: nil), Swift.DecodingError.Context(codingPath: [], debugDescription: "Missing key", underlyingError: nil)). Using fallback locales.
+Retired
